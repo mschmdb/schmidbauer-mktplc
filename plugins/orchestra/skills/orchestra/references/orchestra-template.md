@@ -54,5 +54,5 @@ Melde bestätigte Findings per SendMessage an `mein-repo-orchestrator`. Ohne neu
 ## Regeln für Wächter
 
 - Bearbeite Aufträge vom Orchestrator zwischen deinen Loop-Läufen und melde das Ergebnis per SendMessage zurück.
-- Arbeite im Haupt-Checkout nur lesend: kein Commit, kein Branch-Wechsel.
+- Im Haupt-Checkout änderst du keinen Code: kein Commit, kein Branch-Wechsel. Logs und Berichte sind erlaubt.
 - Du hast genau einen /loop. Leg keinen zweiten an.

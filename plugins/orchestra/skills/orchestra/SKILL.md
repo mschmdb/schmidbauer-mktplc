@@ -57,7 +57,7 @@ Run all steps every time. Each step checks first and changes only what is missin
    | `initiation` | `user_asked` (see "Who started this turn") |
    | `title`, `name` | `sessionName` |
    | `context` | `fresh` |
-   | `use_worktree` | `false` (guards work read-only in the main checkout) |
+   | `use_worktree` | `false` (guards stay in the main checkout and change no code) |
    | `model` | `model`, omit when absent |
    | `prompt` | `loopCommand` |
    | `background` | Role, orchestrator name, marker and the guard rules, see below |
