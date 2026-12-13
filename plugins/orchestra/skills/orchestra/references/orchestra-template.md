@@ -10,12 +10,13 @@
   - "ä" darf auch "ae" heißen (praefix, Waechter).
 
   Session-Namen (start_session erlaubt höchstens 24 Zeichen, a-z, 0-9, Bindestrich)
-  - Orchestrator: <präfix>-orchestrator
+  - Orchestrator: <präfix>-orchestrator   (Session-Titel, ohne diese Grenze)
   - Wächter:      <präfix>-w-<name>
   - Kinder:       <präfix>-kind-<kurz>   (kurz = Jira-Key oder Kurztext, der Skill kürzt)
   ListAgents zeigt alle Sessions des Macs. Das Präfix trennt die Projekte.
 
-  Takt: Zahl plus m, h oder d, z. B. 15m, 30m, 2h. Der Skill gibt ihn an /loop weiter.
+  Takt: Minuten, die 60 teilen (5m, 15m, 30m), Stunden, die 24 teilen (2h, 12h), oder 1d.
+  Der Skill gibt ihn an /loop weiter.
 -->
 # Orchestra
 

@@ -32,7 +32,7 @@ A task is a Jira key (`BMI-1234`) or a short text in quotes (`"Login-Fehler fixe
    ORCH="${CLAUDE_SKILL_DIR}/scripts/cli.ts"
    ```
 
-   Call the helper as `node "$ORCH" …`; zsh does not split a command stored in a variable. The helper needs Node 22.18 or later. If `git rev-parse --git-dir` differs from `--git-common-dir`, this session sits in a worktree. Warn: the orchestrator belongs in the main checkout, because children cut their worktrees from here.
+   Call the helper as `node "$ORCH" …`; zsh does not split a command stored in a variable. Pass `--have` always as one quoted, comma-separated value, empty if ListAgents lists nothing: `--have "a,b"` or `--have ""`. The helper needs Node 22.18 or later. If `git rev-parse --git-dir` differs from `--git-common-dir`, this session sits in a worktree. Warn: the orchestrator belongs in the main checkout, because children cut their worktrees from here.
 3. Read the config: `node "$ORCH" config --repo "$REPO"`.
    - Exit 3: no `.claude/orchestra.md`. Go to "New project file".
    - Exit 1: show the listed problems and stop.
@@ -46,11 +46,11 @@ A task is a Jira key (`BMI-1234`) or a short text in quotes (`"Login-Fehler fixe
 
 Run all steps every time. Each step checks first and changes only what is missing.
 
-1. **Rename.** `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"` and `title: <orchestratorName>`. Without this name the children cannot find the orchestrator. If the app asks the user to approve the title, say why it matters.
-2. **Settings.** `node "$ORCH" settings --repo "$REPO"`. Status `created` or `added`: report the change. `conflict`: show the message, change nothing.
+1. **Rename.** `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"` and `title: <orchestratorName>`. ListAgents and SendMessage address this session by that title (verified 13.12.2026). Without it the children cannot find the orchestrator. If the app asks the user to approve the title, say why it matters.
+2. **Settings.** `node "$ORCH" settings --repo "$REPO"`. Status `created` or `added`: report the change. `conflict`: show the message, change nothing. Exit 1 (file is not plain JSON): show the message and continue with step 3.
 3. **Rules.** `node "$ORCH" rules --repo "$REPO"` writes or refreshes the block between `<!-- orchestra:begin … -->` and `<!-- orchestra:end -->` in `CLAUDE.md`. Edit the rules in `.claude/orchestra.md`, never inside the block. `possibleDuplicates` lists lines outside the block that mention SendMessage, orchestrator or guards. Read them in context. Remove a line only when it states an orchestra rule the block now covers (for example an old rule naming a former orchestrator). Leave everything else and list it in the report.
 4. **Commit check.** Child worktrees only see committed files. Run `git -C "$REPO" status --porcelain -- .claude/orchestra.md .claude/settings.json CLAUDE.md`. If anything is listed, say so in the report and suggest a commit. Do not commit on your own.
-5. **Guards.** Call `ListAgents` and collect the names. Then `node "$ORCH" guards --repo "$REPO" --have <name1,name2,…>` returns the guards that are missing. For each one, call `start_session`:
+5. **Guards.** Call `ListAgents` and collect the names. Then `node "$ORCH" guards --repo "$REPO" --have "<name1,name2,…>"` returns the guards that are missing. For each one, call `start_session`:
 
    | Field | Value |
    |---|---|
@@ -69,15 +69,15 @@ Run all steps every time. Each step checks first and changes only what is missin
    `Loop-Check von <orchestratorName>: Prüf per CronList, ob ein Job mit <marker> läuft. Fehlt er, starte <loopCommand>. Leg keinen zweiten an. Antworte mit "loop ok" oder "loop neu".`
    This restarts loops that ended with an app restart while the session stayed open.
 6. **Codex.** Only if a guard has `usesCodex: true`: run `command -v codex`. Guards inherit the PATH of the desktop app, like this session. If the command finds nothing, report: "codex fehlt im PATH dieser Session; der Wächter <name> kann kein Codex-Review machen." Do not fix the PATH.
-7. **Own tick.** `CronList`. If no job's prompt contains `tick.marker`, start the loop with the `Skill` tool: skill `loop`, args `<tick.interval> <tick.marker> <tick.prompt>`. If that skill is unavailable, use `CronCreate` with `recurring: true`, the same prompt and the interval as cron (`15m` → `*/15 * * * *`, `2h` → `0 */2 * * *`, `1d` → `0 8 * * *`).
+7. **Own tick.** `CronList`. If no job's prompt contains `tick.marker`, start the loop with the `Skill` tool: skill `loop`, args `<tick.interval> <tick.marker> <tick.prompt>`. If that skill is unavailable, use `CronCreate` with `recurring: true`, the same prompt and the interval as cron: `Nm` → `*/N * * * *`, `Nh` → `0 */N * * *`, `1d` → `0 8 * * *`. The helper only accepts intervals that cron repeats evenly.
 8. **Status.** Run the status step below and end with its table plus one line per change made in steps 1 to 7.
 
 ## /orchestra kinder
 
 1. Step 0, then setup step 1 (renaming again is harmless). Children report to `orchestratorName`.
 2. If this turn was not started by the user's own words, use cards (see "Who started this turn").
-3. `ListAgents`, then `node "$ORCH" children --repo "$REPO" --have <names> -- <task1> <task2> …`. It returns `name` and, for Jira keys, `jiraKey` per task. Names are unique and at most 24 characters.
-4. For each child, call `start_session`:
+3. `ListAgents`, then `node "$ORCH" children --repo "$REPO" --have "<names>" -- <task1> <task2> …`. It returns `name`, `duplicate` and, for Jira keys, `jiraKey` per task. Names are unique and at most 24 characters. `duplicate: true` means this Jira key already has a running child or appears twice in the call: skip it and report it.
+4. For each child with `duplicate: false`, call `start_session`:
 
    | Field | Value |
    |---|---|
@@ -97,7 +97,7 @@ Run all steps every time. Each step checks first and changes only what is missin
 
 1. Step 0 (without renaming).
 2. `ListAgents`, collect the names.
-3. `claude agents --json --all | node "$ORCH" status --repo "$REPO" --have <names>` prints a table: session, role, kind, state, reachable by ListAgents. Configured guards that run nowhere show as `fehlt`.
+3. `claude agents --json --all | node "$ORCH" status --repo "$REPO" --have "<names>"` prints a table: session, role, kind, state, reachable by ListAgents. Configured guards that run nowhere show as `fehlt`.
 4. `CronList`: add one line whether the own tick (`tick.marker`) runs.
 
 Show the table as it is. Name sessions with state `fehlt`, and suggest `/orchestra` for them.
