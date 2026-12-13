@@ -171,6 +171,19 @@ test('rejects loose text before the first section', () => {
   assert.ok(problems.some((p) => p.includes('vor dem ersten Abschnitt')));
 });
 
+test('accepts decomposed umlauts', () => {
+  assert.equal(parseOrchestra(VALID.normalize('NFD')).guards.length, 2);
+});
+
+test('rejects intervals cron cannot repeat evenly', () => {
+  for (const bad of ['7m', '45m', '90m', '5h', '2d']) {
+    assert.ok(errorsOf(VALID.replace('takt: 15m', `takt: ${bad}`)).some((p) => p.includes('takt')), bad);
+  }
+  for (const good of ['1m', '5m', '30m', '2h', '12h', '1d']) {
+    assert.equal(parseOrchestra(VALID.replace('takt: 15m', `takt: ${good}`)).tick.interval, good);
+  }
+});
+
 test('handles CRLF line endings', () => {
   assert.equal(parseOrchestra(VALID.replaceAll('\n', '\r\n')).guards.length, 2);
 });

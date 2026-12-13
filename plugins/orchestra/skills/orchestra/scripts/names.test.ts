@@ -5,7 +5,7 @@ import { parseOrchestra, MAX_SESSION_NAME } from './config.ts';
 
 test('a Jira key becomes the lower-case handle', () => {
   const [child] = childSessions('demo', ['BMI-1234'], []);
-  assert.deepEqual(child, { task: 'BMI-1234', name: 'demo-kind-bmi-1234', jiraKey: 'BMI-1234' });
+  assert.deepEqual(child, { task: 'BMI-1234', name: 'demo-kind-bmi-1234', jiraKey: 'BMI-1234', duplicate: false });
 });
 
 test('short text becomes a slug with German letters transliterated', () => {
@@ -23,7 +23,7 @@ test('long text is cut at a word boundary within 24 characters', () => {
 
 test('a long Jira key keeps its number', () => {
   const [child] = childSessions('mein-projekt', ['BMI-1234'], []);
-  assert.deepEqual(child, { task: 'BMI-1234', name: 'mein-projekt-kind-1234', jiraKey: 'BMI-1234' });
+  assert.deepEqual(child, { task: 'BMI-1234', name: 'mein-projekt-kind-1234', jiraKey: 'BMI-1234', duplicate: false });
 });
 
 test('a single long word is cut hard', () => {
@@ -49,6 +49,18 @@ test('a numbered name still fits into 24 characters', () => {
   assert.deepEqual(
     children.map((child) => child.name),
     ['orch-test-kind-donaudamp', 'orch-test-kind-donauda-2'],
+  );
+});
+
+test('a Jira key that already runs or repeats is marked as duplicate', () => {
+  const children = childSessions('demo', ['BMI-1', 'bmi-1', 'BMI-2'], ['demo-kind-bmi-2']);
+  assert.deepEqual(
+    children.map((child) => [child.name, child.duplicate]),
+    [
+      ['demo-kind-bmi-1', false],
+      ['demo-kind-bmi-1', true],
+      ['demo-kind-bmi-2', true],
+    ],
   );
 });
 

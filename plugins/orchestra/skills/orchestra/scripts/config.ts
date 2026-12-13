@@ -95,7 +95,7 @@ function readSection(title: string, lines: string[]): Section {
 }
 
 function splitSections(text: string): { general: Section; sections: Section[] } {
-  const lines = stripComments(text.replace(/\r\n/g, '\n')).split('\n');
+  const lines = stripComments(text.normalize('NFC').replace(/\r\n/g, '\n')).split('\n');
   const generalLines: string[] = [];
   const sections: Section[] = [];
   let currentTitle: string | undefined;
@@ -130,10 +130,22 @@ function readInterval(section: Section, problems: string[]): string {
     problems.push(`Abschnitt „${section.title}“: takt fehlt (z. B. „takt: 30m“)`);
     return '';
   }
-  if (!INTERVAL_PATTERN.test(value)) {
-    problems.push(`Abschnitt „${section.title}“: takt „${value}“ ungültig, erlaubt sind Minuten, Stunden oder Tage wie 15m, 2h, 1d`);
+  if (!isEvenInterval(value)) {
+    problems.push(
+      `Abschnitt „${section.title}“: takt „${value}“ ungültig. Erlaubt: Minuten, die 60 teilen (5m, 15m, 30m), Stunden, die 24 teilen (2h, 12h), oder 1d`,
+    );
   }
   return value;
+}
+
+// Cron repeats evenly only for these steps, so /loop keeps the stated rhythm.
+export function isEvenInterval(value: string): boolean {
+  const match = INTERVAL_PATTERN.exec(value);
+  if (!match) return false;
+  const amount = Number(match[1]);
+  if (match[2] === 'm') return 60 % amount === 0;
+  if (match[2] === 'h') return 24 % amount === 0;
+  return amount === 1;
 }
 
 function optional(value: string | undefined): string | undefined {

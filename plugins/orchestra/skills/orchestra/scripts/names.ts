@@ -6,6 +6,7 @@ export interface ChildSession {
   task: string;
   name: string;
   jiraKey?: string;
+  duplicate: boolean;
 }
 
 const JIRA_KEY = /^[A-Za-z][A-Za-z0-9]+-\d+$/;
@@ -46,18 +47,23 @@ export function childSessions(prefix: string, tasks: readonly string[], existing
   const base = `${prefix}-kind-`;
   const room = MAX_SESSION_NAME - base.length;
   const taken = new Set(existing);
+  const seenJira = new Set<string>();
   return tasks.map((rawTask) => {
     const task = rawTask.trim();
     if (task === '') throw new Error('Ein Auftrag ist leer');
     const jiraKey = JIRA_KEY.test(task) ? task.toUpperCase() : undefined;
     const handle = jiraHandle(jiraKey, room) ?? (fit(slugify(task), room) || FALLBACK);
     let name = base + handle;
+    if (jiraKey !== undefined && (seenJira.has(jiraKey) || taken.has(name))) {
+      return { task, name, jiraKey, duplicate: true };
+    }
+    if (jiraKey !== undefined) seenJira.add(jiraKey);
     for (let counter = 2; taken.has(name); counter++) {
       const suffix = `-${counter}`;
       name = base + fit(handle, room - suffix.length) + suffix;
     }
     taken.add(name);
-    return jiraKey === undefined ? { task, name } : { task, name, jiraKey };
+    return jiraKey === undefined ? { task, name, duplicate: false } : { task, name, jiraKey, duplicate: false };
   });
 }
 

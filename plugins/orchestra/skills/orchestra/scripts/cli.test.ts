@@ -88,8 +88,11 @@ test('children names each task', () => {
   const { code, out, err } = cli(repo, ['children', '--have', 'mein-repo-kind-bmi-12', '--', 'BMI-12', 'Login fixen']);
   assert.equal(code, 0, err);
   assert.deepEqual(
-    (JSON.parse(out) as { name: string }[]).map((child) => child.name),
-    ['mein-repo-kind-bmi-12-2', 'mein-repo-kind-login'],
+    (JSON.parse(out) as { name: string; duplicate: boolean }[]).map((child) => [child.name, child.duplicate]),
+    [
+      ['mein-repo-kind-bmi-12', true],
+      ['mein-repo-kind-login', false],
+    ],
   );
 });
 
@@ -100,6 +103,13 @@ test('status reads claude agents JSON from stdin', () => {
   assert.equal(code, 0);
   assert.match(out, /\| mein-repo-orchestrator \| Orchestrator \| interactive \| busy \| ja \|/);
   assert.match(out, /\| mein-repo-w-quality \| Wächter \| – \| fehlt \| nein \|/);
+});
+
+test('an empty --have value means no sessions', () => {
+  const repo = repoWithTemplate();
+  const { code, out } = cli(repo, ['guards', '--have', '']);
+  assert.equal(code, 0);
+  assert.equal((JSON.parse(out) as unknown[]).length, 1);
 });
 
 test('unknown commands and arguments exit 2', () => {
