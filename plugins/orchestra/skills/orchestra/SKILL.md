@@ -29,11 +29,11 @@ A task is a Jira key (`BMI-1234`) or a short text in quotes (`"Login-Fehler fixe
 
    ```bash
    REPO=$(git rev-parse --show-toplevel)
-   ORCH="node ${CLAUDE_SKILL_DIR}/scripts/cli.ts"
+   ORCH="${CLAUDE_SKILL_DIR}/scripts/cli.ts"
    ```
 
-   The helper needs Node 22.18 or later. If `git rev-parse --git-dir` differs from `--git-common-dir`, this session sits in a worktree. Warn: the orchestrator belongs in the main checkout, because children cut their worktrees from here.
-3. Read the config: `$ORCH config --repo "$REPO"`.
+   Call the helper as `node "$ORCH" …`; zsh does not split a command stored in a variable. The helper needs Node 22.18 or later. If `git rev-parse --git-dir` differs from `--git-common-dir`, this session sits in a worktree. Warn: the orchestrator belongs in the main checkout, because children cut their worktrees from here.
+3. Read the config: `node "$ORCH" config --repo "$REPO"`.
    - Exit 3: no `.claude/orchestra.md`. Go to "New project file".
    - Exit 1: show the listed problems and stop.
    - Exit 0: JSON with `prefix`, `orchestratorName`, `modelChildren`, `modelGuards`, `tick`, `guards[]`, `rules`, `usesCodex`.
@@ -47,10 +47,10 @@ A task is a Jira key (`BMI-1234`) or a short text in quotes (`"Login-Fehler fixe
 Run all steps every time. Each step checks first and changes only what is missing.
 
 1. **Rename.** `mcp__ccd_session_mgmt__set_session_title` with `session_id: "self"` and `title: <orchestratorName>`. Without this name the children cannot find the orchestrator. If the app asks the user to approve the title, say why it matters.
-2. **Settings.** `$ORCH settings --repo "$REPO"`. Status `created` or `added`: report the change. `conflict`: show the message, change nothing.
-3. **Rules.** `$ORCH rules --repo "$REPO"` writes or refreshes the block between `<!-- orchestra:begin … -->` and `<!-- orchestra:end -->` in `CLAUDE.md`. Edit the rules in `.claude/orchestra.md`, never inside the block. `possibleDuplicates` lists lines outside the block that mention SendMessage, orchestrator or guards. Read them in context. Remove a line only when it states an orchestra rule the block now covers (for example an old rule naming a former orchestrator). Leave everything else and list it in the report.
+2. **Settings.** `node "$ORCH" settings --repo "$REPO"`. Status `created` or `added`: report the change. `conflict`: show the message, change nothing.
+3. **Rules.** `node "$ORCH" rules --repo "$REPO"` writes or refreshes the block between `<!-- orchestra:begin … -->` and `<!-- orchestra:end -->` in `CLAUDE.md`. Edit the rules in `.claude/orchestra.md`, never inside the block. `possibleDuplicates` lists lines outside the block that mention SendMessage, orchestrator or guards. Read them in context. Remove a line only when it states an orchestra rule the block now covers (for example an old rule naming a former orchestrator). Leave everything else and list it in the report.
 4. **Commit check.** Child worktrees only see committed files. Run `git -C "$REPO" status --porcelain -- .claude/orchestra.md .claude/settings.json CLAUDE.md`. If anything is listed, say so in the report and suggest a commit. Do not commit on your own.
-5. **Guards.** Call `ListAgents` and collect the names. Then `$ORCH guards --repo "$REPO" --have <name1,name2,…>` returns the guards that are missing. For each one, call `start_session`:
+5. **Guards.** Call `ListAgents` and collect the names. Then `node "$ORCH" guards --repo "$REPO" --have <name1,name2,…>` returns the guards that are missing. For each one, call `start_session`:
 
    | Field | Value |
    |---|---|
@@ -76,7 +76,7 @@ Run all steps every time. Each step checks first and changes only what is missin
 
 1. Step 0, then setup step 1 (renaming again is harmless). Children report to `orchestratorName`.
 2. If this turn was not started by the user's own words, use cards (see "Who started this turn").
-3. `ListAgents`, then `$ORCH children --repo "$REPO" --have <names> -- <task1> <task2> …`. It returns `name` and, for Jira keys, `jiraKey` per task. Names are unique and at most 24 characters.
+3. `ListAgents`, then `node "$ORCH" children --repo "$REPO" --have <names> -- <task1> <task2> …`. It returns `name` and, for Jira keys, `jiraKey` per task. Names are unique and at most 24 characters.
 4. For each child, call `start_session`:
 
    | Field | Value |
@@ -97,7 +97,7 @@ Run all steps every time. Each step checks first and changes only what is missin
 
 1. Step 0 (without renaming).
 2. `ListAgents`, collect the names.
-3. `claude agents --json --all | $ORCH status --repo "$REPO" --have <names>` prints a table: session, role, kind, state, reachable by ListAgents. Configured guards that run nowhere show as `fehlt`.
+3. `claude agents --json --all | node "$ORCH" status --repo "$REPO" --have <names>` prints a table: session, role, kind, state, reachable by ListAgents. Configured guards that run nowhere show as `fehlt`.
 4. `CronList`: add one line whether the own tick (`tick.marker`) runs.
 
 Show the table as it is. Name sessions with state `fehlt`, and suggest `/orchestra` for them.
@@ -125,7 +125,7 @@ When `.claude/orchestra.md` is missing:
 1. Read `${CLAUDE_SKILL_DIR}/references/orchestra-template.md` and show its structure in a few lines.
 2. Ask the user in one message for: prefix (suggest the repository folder name, at most 12 characters), tick interval and tick prompt (the template's prompt is the default), models for children and guards, and per guard name, interval and prompt. End the turn.
 3. With the answers, write `.claude/orchestra.md` from the template. Keep its comments. Replace `mein-repo` everywhere with the prefix.
-4. Run `$ORCH config --repo "$REPO"` until it passes, then continue with `/orchestra`. The answer was the user's own turn, so `start_session` starts without a click.
+4. Run `node "$ORCH" config --repo "$REPO"` until it passes, then continue with `/orchestra`. The answer was the user's own turn, so `start_session` starts without a click.
 
 ## Limits
 
