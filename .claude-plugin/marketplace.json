@@ -22,6 +22,11 @@
       "description": "Writing rules against AI-sounding prose and fabricated claims, with pattern catalogues for English and German."
     },
     {
+      "name": "orchestra",
+      "source": "./plugins/orchestra",
+      "description": "Sets up an orchestrator, guard sessions with one /loop each, and child sessions with their own worktree in the Claude desktop app, using only built-in Claude Code tools."
+    },
+    {
       "name": "wakemux",
       "source": {
         "source": "github",
