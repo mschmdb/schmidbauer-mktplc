@@ -56,7 +56,7 @@ test('parses a complete file', () => {
   assert.equal(config.modelChildren, 'claude-sonnet-5-5');
   assert.equal(config.modelGuards, 'claude-haiku-5-5');
   assert.equal(config.tick.interval, '15m');
-  assert.equal(config.tick.prompt, 'Prüfe, ob die Kinder noch arbeiten.\n\nFrag hängende Kinder nach ihrem Stand.');
+  assert.equal(config.tick.prompt, 'Prüfe, ob die Kinder noch arbeiten.\nFrag hängende Kinder nach ihrem Stand.');
   assert.equal(config.tick.marker, '[orchestra:orch-test-orchestrator]');
   assert.equal(config.guards.length, 2);
   assert.deepEqual(config.rules.children, '- Melde dich bei Abschluss.');
@@ -158,6 +158,17 @@ test('rejects a section that appears twice', () => {
 test('keeps text after the key block even if it contains a colon', () => {
   const config = parseOrchestra(VALID.replace('Prüfe, ob die Kinder', 'Hinweis: prüfe, ob die Kinder'));
   assert.ok(config.tick.prompt.startsWith('Hinweis: prüfe'));
+});
+
+test('comment lines between keys do not end the key block', () => {
+  const config = parseOrchestra(VALID.replace('modell-kinder:', '<!-- Modelle:\n     zwei Zeilen -->\nmodell-kinder:'));
+  assert.equal(config.modelChildren, 'claude-sonnet-5-5');
+  assert.equal(config.modelGuards, 'claude-haiku-5-5');
+});
+
+test('rejects loose text before the first section', () => {
+  const problems = errorsOf(VALID.replace('modell-kinder:', '\nmodell-kinder:'));
+  assert.ok(problems.some((p) => p.includes('vor dem ersten Abschnitt')));
 });
 
 test('handles CRLF line endings', () => {

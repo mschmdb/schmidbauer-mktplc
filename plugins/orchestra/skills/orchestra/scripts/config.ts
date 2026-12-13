@@ -67,8 +67,10 @@ export function markerFor(sessionName: string): string {
   return `[orchestra:${sessionName}]`;
 }
 
+// Lines that hold only a comment disappear completely, so a comment between
+// two keys does not leave a blank line that would end the key block.
 function stripComments(text: string): string {
-  return text.replace(/<!--[\s\S]*?-->/g, '');
+  return text.replace(/^[ \t]*<!--[\s\S]*?-->[ \t]*(?:\n|$)/gm, '').replace(/<!--[\s\S]*?-->/g, '');
 }
 
 function collapseBlankLines(lines: string[]): string {
@@ -93,7 +95,7 @@ function readSection(title: string, lines: string[]): Section {
 }
 
 function splitSections(text: string): { general: Section; sections: Section[] } {
-  const lines = stripComments(text).replace(/\r\n/g, '\n').split('\n');
+  const lines = stripComments(text.replace(/\r\n/g, '\n')).split('\n');
   const generalLines: string[] = [];
   const sections: Section[] = [];
   let currentTitle: string | undefined;
@@ -152,6 +154,9 @@ export function parseOrchestra(text: string): OrchestraConfig {
   const { general, sections } = splitSections(text);
 
   checkKeys(general, 'general', problems);
+  if (general.body !== '') {
+    problems.push(`Text vor dem ersten Abschnitt, der kein Schlüssel ist: „${general.body.split('\n')[0] ?? ''}“ (Schlüssel ohne Leerzeile dazwischen schreiben)`);
+  }
   const prefix = general.keys.get('präfix') ?? '';
   if (prefix === '') {
     problems.push('präfix fehlt (z. B. „präfix: mein-projekt“ unter der Überschrift)');

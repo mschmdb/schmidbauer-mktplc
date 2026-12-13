@@ -28,8 +28,16 @@ function cli(repo: string, args: string[], input = ''): { code: number | null; o
 test('the shipped template is a valid orchestra.md', () => {
   const { code, out, err } = cli(repoWithTemplate(), ['config']);
   assert.equal(code, 0, err);
-  const config = JSON.parse(out) as { prefix: string; guards: { sessionName: string }[]; usesCodex: boolean };
+  const config = JSON.parse(out) as {
+    prefix: string;
+    modelChildren?: string;
+    modelGuards?: string;
+    guards: { sessionName: string }[];
+    usesCodex: boolean;
+  };
   assert.equal(config.prefix, 'mein-repo');
+  assert.equal(config.modelChildren, 'claude-sonnet-5-5');
+  assert.equal(config.modelGuards, 'claude-sonnet-5-5');
   assert.deepEqual(config.guards.map((guard) => guard.sessionName), ['mein-repo-w-quality']);
   assert.equal(config.usesCodex, true);
 });
