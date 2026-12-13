@@ -1,0 +1,11 @@
+{
+  "name": "orchestra",
+  "version": "0.1.0",
+  "description": "Sets up an orchestrator, guard sessions with one /loop each, and child sessions with their own worktree in the Claude desktop app, using only built-in Claude Code tools. Configured per repository in .claude/orchestra.md.",
+  "author": {
+    "name": "Matze Schmidbauer",
+    "url": "https://github.com/mschmdb"
+  },
+  "license": "MIT",
+  "keywords": ["orchestration", "multi-session", "desktop", "loop", "worktree", "cross-session-messaging"]
+}
